@@ -1,6 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useMemo } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { useLocalStorage } from "usehooks-ts"
@@ -45,13 +46,19 @@ export function SettingsForm() {
   )
 
   // 저장 형식이 바뀌었거나 손상된 값은 기본값으로 대체합니다.
-  const parsed = settingsSchema.safeParse(stored)
+  // stored가 바뀔 때만 새 객체를 만들어 values 비교가 불필요하게 일어나지 않게 합니다.
+  const storedValues = useMemo(() => {
+    const parsed = settingsSchema.safeParse(stored)
+    return parsed.success ? parsed.data : defaultSettings
+  }, [stored])
 
   const form = useForm<SettingsValues>({
     resolver: zodResolver(settingsSchema),
     defaultValues: defaultSettings,
     // 저장값이 바뀌면 react-hook-form이 폼을 다시 채웁니다.
-    values: parsed.success ? parsed.data : defaultSettings,
+    values: storedValues,
+    // 다른 탭에서 저장값이 바뀌어도 사용자가 편집 중인 필드는 덮어쓰지 않습니다.
+    resetOptions: { keepDirtyValues: true },
   })
 
   function onSubmit(values: SettingsValues) {
